@@ -14,5 +14,6 @@ FOUNDATION_EXPORT double iCloudManagerVersionNumber;
 FOUNDATION_EXPORT const unsigned char iCloudManagerVersionString[];
 
 // In this header, you should import all the public headers of your framework using statements like #import <iCloudManager/PublicHeader.h>
-#import <ICloudManager/iCloud.h>
-#import <ICloudManager/iCloudDocument.h>
+
+#import <iCloudManager/iCloud.h>
+#import <iCloudManager/iCloudDocument.h>

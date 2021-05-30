@@ -17,7 +17,7 @@
 #endif
 
 // Import iCloudDocument
-#import "iCloudDocument.h"
+#import <iCloudManager/iCloudDocument.h>
 
 // Ensure that the build is for iOS 6.0 or higher
 #ifndef __IPHONE_6_0
