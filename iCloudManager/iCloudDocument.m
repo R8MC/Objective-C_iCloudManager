@@ -51,7 +51,8 @@ NSFileVersion *laterVersion (NSFileVersion *first, NSFileVersion *second) {
 //----------------------------------------------------------------------------------------------------------------//
 #pragma mark - Loading and Saving
 
-- (id)contentsForType:(NSString *)typeName error:(NSError **)outError {
+- (id)contentsForType:(NSString *)typeName error:(NSError **)outError
+{
     if (!self.contents) {
         self.contents = [[NSData alloc] init];
     }
@@ -59,10 +60,15 @@ NSFileVersion *laterVersion (NSFileVersion *first, NSFileVersion *second) {
 	return self.contents;
 }
 
-- (BOOL)loadFromContents:(id)fileContents ofType:(NSString *)typeName error:(NSError **)outError {
-    if ([fileContents length] > 0) {
+- (BOOL)loadFromContents:(id)fileContents ofType:(NSString *)typeName error:(NSError **)outError
+{
+    if ([fileContents length] > 0)
+    {
         self.contents = [[NSData alloc] initWithData:fileContents];
-    } else {
+    }
+    
+    else
+    {
         self.contents = [[NSData alloc] init];
     }
     
