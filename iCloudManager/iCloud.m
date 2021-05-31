@@ -1654,7 +1654,8 @@
     }
     
     // Check if file does not exist at new URL
-    if ([self.fileManager fileExistsAtPath:[newFileURL path]]) {
+    if ([self.fileManager fileExistsAtPath:[newFileURL path]])
+    {
         NSLog(@"[iCloud] File already exists at path: %@", newFileURL);
         NSError *error = [NSError errorWithDomain:[NSString stringWithFormat:@"The document, %@, already exists at path: %@", newName, newFileURL] code:512 userInfo:@{@"FileURL": newFileURL}];
         
