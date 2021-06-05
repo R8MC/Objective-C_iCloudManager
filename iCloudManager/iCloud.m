@@ -1706,6 +1706,155 @@
     });
 }
 
+- (void)duplicateOriginalDocument:(NSString *)documentName toDirectory:(NSString*)directory withNewName:(NSString *)newName replaceIfTargetFileExists:(BOOL)replaceiftargetfileexists completion:(void (^)(NSError *error))handler {
+    // Log duplication
+    if (self.verboseLogging == YES) NSLog(@"[iCloud] Attempting to duplicate document, %@", documentName);
+    
+    // Check for iCloud
+    if ([self quickCloudCheck] == NO) return;
+    
+    // Check for nil / null document name
+    if (documentName == nil || [documentName isEqualToString:@""] || newName == nil || [newName isEqualToString:@""]) {
+        // Log error
+        if (self.verboseLogging == YES) NSLog(@"[iCloud] Specified document name must not be empty");
+        return;
+    }
+    
+    // Create the URLs for the files that are being renamed
+    NSURL *sourceFileURL = [[self ubiquitousDocumentsDirectoryURL] URLByAppendingPathComponent:documentName];
+    NSURL *newFileURL = [[self ubiquitousDocumentsDirectoryURL] URLByAppendingPathComponent:newName];
+    
+    // Check if file exists at source URL
+    if (![self.fileManager fileExistsAtPath:[sourceFileURL path]]) {
+        NSLog(@"[iCloud] File does not exist at path: %@", sourceFileURL);
+        NSError *error = [NSError errorWithDomain:[NSString stringWithFormat:@"The document, %@, does not exist at path: %@", documentName, sourceFileURL] code:404 userInfo:@{@"FileURL": sourceFileURL}];
+        
+        dispatch_async(dispatch_get_main_queue(), ^{
+            if (handler)
+                handler(error);
+        });
+        
+        return;
+    }
+    
+    // Check if file does not exist at new URL
+    if (!replaceiftargetfileexists)
+    {
+        if ([self.fileManager fileExistsAtPath:[newFileURL path]])
+        {
+            NSLog(@"[iCloud] File already exists at path: %@", newFileURL);
+            NSError *error = [NSError errorWithDomain:[NSString stringWithFormat:@"The document, %@, already exists at path: %@", newName, newFileURL] code:512 userInfo:@{@"FileURL": newFileURL}];
+            
+            dispatch_async(dispatch_get_main_queue(), ^{
+                if (handler)
+                    handler(error);
+            });
+            
+            return;
+        }
+    }
+    
+    // Log success of existence
+    if (self.verboseLogging == YES) NSLog(@"[iCloud] Files passed existence check, preparing to duplicate");
+    
+    // Move to the background thread for safety
+    dispatch_async(dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_DEFAULT, 0), ^(void) {
+        NSError *moveError;
+        BOOL moveSuccess;
+        
+        // Log duplication
+        if (self.verboseLogging == YES) NSLog(@"[iCloud] Duplicating Files");
+        
+        // Do the actual duplicating
+        moveSuccess = [self.fileManager copyItemAtURL:sourceFileURL toURL:newFileURL error:&moveError];
+        
+        if (moveSuccess) {
+            // Log success
+            if (self.verboseLogging == YES) NSLog(@"[iCloud] Duplicated Files");
+            
+            dispatch_async(dispatch_get_main_queue(), ^{
+                if (handler)
+                    handler(nil);
+            });
+            return;
+        }
+        
+        if (moveError)
+        {
+            if (!replaceiftargetfileexists)
+            {
+                // Log failure
+                NSLog(@"[iCloud] Failed to duplicate file, %@, with new name: %@. Error: %@", documentName, newName , moveError);
+                
+                dispatch_async(dispatch_get_main_queue(), ^{
+                    if (handler)
+                        handler(moveError);
+                });
+                
+                return;
+            }
+            
+            else
+            {
+                NSError *removeError;
+                BOOL removeSuccess;
+                
+                if (self.verboseLogging == YES) NSLog(@"[iCloud] Replacing Files");
+                
+                // Do the actual replacing
+                removeSuccess = [self.fileManager removeItemAtURL:newFileURL error:&removeError];
+                
+                if (removeSuccess) {
+                    // Log success
+                    if (self.verboseLogging == YES) NSLog(@"[iCloud] Removed Files for next copy-progress-try");
+                    
+                    dispatch_async(dispatch_get_main_queue(), ^{
+                        if (handler)
+                            handler(nil);
+                        
+
+                        return;
+                    });
+                    
+                    
+                    [self duplicateOriginalDocument:documentName toDirectory:directory withNewName:newName replaceIfTargetFileExists:replaceiftargetfileexists completion:^(NSError *nextCopyProgressTryError)
+                     {
+                        if (!nextCopyProgressTryError)
+                        {
+                            dispatch_async(dispatch_get_main_queue(), ^{
+                                if (handler)
+                                    handler(nil);
+                                
+                                
+                                return;
+                            });
+                        }
+                        
+                        else
+                        {
+                            
+                        }
+                    }];
+                }
+                
+                else
+                {
+                    // Log failure
+                    NSLog(@"[iCloud] Failed to remove file (for next copy-progress-try), %@. Error: %@", documentName , removeError);
+                    
+                    dispatch_async(dispatch_get_main_queue(), ^{
+                        if (handler)
+                            handler(removeError);
+                    });
+                    
+                    return;
+                }
+                
+            }
+        }
+    });
+}
+
 //---------------------------------------------------------------------------------------------------------------------------------------------//
 //------------ Deprecated Methods -------------------------------------------------------------------------------------------------------------//
 //---------------------------------------------------------------------------------------------------------------------------------------------//

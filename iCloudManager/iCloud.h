@@ -299,7 +299,8 @@ NS_CLASS_AVAILABLE_IOS(6_0) @interface iCloud : NSObject
  @param handler Code block called when the document duplication has completed. The completion block passes and NSError object which contains any error information if an error occurred, otherwise it will be nil. */
 - (void)duplicateOriginalDocument:(NSString *)documentName withNewName:(NSString *)newName completion:(void (^)(NSError *error))handler __attribute__((nonnull));
 
-
+/*Created by MC*/
+- (void)duplicateOriginalDocument:(NSString *)documentName toDirectory:(NSString*)directory withNewName:(NSString *)newName replaceIfTargetFileExists:(BOOL)replaceiftargetfileexists completion:(void (^)(NSError *error))handler __attribute__((nonnull));
 
 /** @name iCloud Document State */
 
