@@ -131,6 +131,11 @@
     }
 }
 
+-(void) flushQueue
+{
+    _updatesQueue = [NSOperationQueue new];
+}
+
 
 //---------------------------------------------------------------------------------------------------------------------------------------------//
 //------------ Basic --------------------------------------------------------------------------------------------------------------------------//
@@ -774,6 +779,121 @@
     @try {
         // Get the URL to get the file from
         NSURL *fileURL = [[self ubiquitousDocumentsDirectoryURL] URLByAppendingPathComponent:documentName];
+        
+        // If the file exists open it; otherwise, create it
+        if ([self.fileManager fileExistsAtPath:[fileURL path]]) {
+            // Log opening
+            if (self.verboseLogging == YES) NSLog(@"[iCloud] The document, %@, already exists and will be opened", documentName);
+            
+            // Create the UIDocument object from the URL
+            iCloudDocument *document = [[iCloudDocument alloc] initWithFileURL:fileURL];
+            
+            if (document.documentState & UIDocumentStateClosed) {
+                if (self.verboseLogging == YES) NSLog(@"[iCloud] Document is closed and will be opened");
+                
+                [document openWithCompletionHandler:^(BOOL success){
+                    if (success) {
+                        // Log open
+                        if (self.verboseLogging == YES) NSLog(@"[iCloud] Opened document");
+                        
+                        // Pass data on to the completion handler on the main thread
+                        dispatch_async(dispatch_get_main_queue(), ^{
+                            handler(document, document.contents, nil);
+                        });
+                        
+                        return;
+                    } else {
+                        NSLog(@"[iCloud] Error while retrieving document: %s", __PRETTY_FUNCTION__);
+                        NSError *error = [NSError errorWithDomain:[NSString stringWithFormat:@"%s error while retrieving document, %@, from iCloud", __PRETTY_FUNCTION__, document.fileURL] code:200 userInfo:@{@"FileURL": fileURL}];
+                        
+                        // Pass data on to the completion handler on the main thread
+                        dispatch_async(dispatch_get_main_queue(), ^{
+                            handler(document, document.contents, error);
+                        });
+                        
+                        return;
+                    }
+                }];
+            } else if (document.documentState & UIDocumentStateNormal) {
+                // Log open
+                if (self.verboseLogging == YES) NSLog(@"[iCloud] Document already opened, retrieving content");
+                
+                // Pass data on to the completion handler on the main thread
+                dispatch_async(dispatch_get_main_queue(), ^{
+                    handler(document, document.contents, nil);
+                });
+                
+                return;
+            } else if (document.documentState & UIDocumentStateInConflict) {
+                // Log open
+                if (self.verboseLogging == YES) NSLog(@"[iCloud] Document in conflict. The document may not contain correct data. An error will be returned along with the other parameters in the completion handler.");
+                
+                // Create Error
+                NSLog(@"[iCloud] Error while retrieving document, %@, because the document is in conflict", documentName);
+                NSError *error = [NSError errorWithDomain:[NSString stringWithFormat:@"The iCloud document, %@, is in conflict. Please resolve this conflict before editing the document.", documentName] code:200 userInfo:@{@"FileURL": fileURL}];
+                
+                // Pass data on to the completion handler on the main thread
+                dispatch_async(dispatch_get_main_queue(), ^{
+                    handler(document, document.contents, error);
+                });
+                
+                return;
+            } else if (document.documentState & UIDocumentStateEditingDisabled) {
+                // Log open
+                if (self.verboseLogging == YES) NSLog(@"[iCloud] Document editing disabled. The document is not currently editable, use the documentStateForFile: method to determine when the document is available again. The document and its contents will still be passed as parameters in the completion handler.");
+                
+                // Pass data on to the completion handler on the main thread
+                dispatch_async(dispatch_get_main_queue(), ^{
+                    handler(document, document.contents, nil);
+                });
+                
+                return;
+            }
+            
+        } else {
+            // Log creation
+            if (self.verboseLogging == YES) NSLog(@"[iCloud] The document, %@, does not exist and will be created as an empty document", documentName);
+            
+            // Create the UIDocument
+            iCloudDocument *document = [[iCloudDocument alloc] initWithFileURL:fileURL];
+            document.contents = [[NSData alloc] init];
+            
+            // Save the new document to disk
+            [document saveToURL:fileURL forSaveOperation:UIDocumentSaveForCreating completionHandler:^(BOOL success) {
+                // Log save
+                if (self.verboseLogging == YES) NSLog(@"[iCloud] Saved and opened the document");
+                
+                dispatch_async(dispatch_get_main_queue(), ^{
+                    handler(document, document.contents, nil);
+                });
+            }];
+        }
+    } @catch (NSException *exception) {
+        NSLog(@"[iCloud] Caught exception while retrieving document: %@\n\n%s", exception, __PRETTY_FUNCTION__);
+    }
+}
+
+- (void)retrieveCloudDocumentFromDirectory:(NSString *) directory withName:(NSString *)documentName completion:(void (^)(UIDocument *cloudDocument, NSData *documentData, NSError *error))handler {
+    // Log Retrieval
+    if (self.verboseLogging == YES) NSLog(@"[iCloud] Retrieving iCloud document, %@", documentName);
+    
+    // Check for iCloud availability
+    if ([self quickCloudCheck] == NO) return;
+    
+    // Check for nil / null document name
+    if (documentName == nil || [documentName isEqualToString:@""]) {
+        // Log error
+        if (self.verboseLogging == YES) NSLog(@"[iCloud] Specified document name must not be empty");
+        NSError *error = [NSError errorWithDomain:@"The specified document name was empty / blank and could not be saved. Specify a document name next time." code:001 userInfo:nil];
+        
+        handler(nil, nil, error);
+        
+        return;
+    }
+    
+    @try {
+        // Get the URL to get the file from
+        NSURL *fileURL = [NSURL fileURLWithPath:[directory stringByAppendingPathComponent:documentName]];
         
         // If the file exists open it; otherwise, create it
         if ([self.fileManager fileExistsAtPath:[fileURL path]]) {
@@ -1722,7 +1842,7 @@
     
     // Create the URLs for the files that are being renamed
     NSURL *sourceFileURL = [[self ubiquitousDocumentsDirectoryURL] URLByAppendingPathComponent:documentName];
-    NSURL *newFileURL = [[self ubiquitousDocumentsDirectoryURL] URLByAppendingPathComponent:newName];
+    NSURL *newFileURL = [NSURL fileURLWithPath:[directory stringByAppendingPathComponent:newName]];
     
     // Check if file exists at source URL
     if (![self.fileManager fileExistsAtPath:[sourceFileURL path]]) {

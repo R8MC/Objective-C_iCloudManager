@@ -75,6 +75,7 @@ NS_CLASS_AVAILABLE_IOS(6_0) @interface iCloud : NSObject
  @param ignoreUpdates Control the supension of the updates queue.
  */
 - (void)setSuspendUpdates:(BOOL)ignoreUpdates;
+- (void) flushQueue;
     
 /** @name Delegate */
 
@@ -244,6 +245,7 @@ NS_CLASS_AVAILABLE_IOS(6_0) @interface iCloud : NSObject
  @param handler Code block called when the document is successfully retrieved (opened or downloaded). The completion block passes UIDocument and NSData objects containing the opened document and it's contents in the form of NSData. If there is an error, the NSError object will have an error message (may be nil if there is no error). This value must not be nil. */
 - (void)retrieveCloudDocumentWithName:(NSString *)documentName completion:(void (^)(UIDocument *cloudDocument, NSData *documentData, NSError *error))handler __attribute__((nonnull));
 
+- (void)retrieveCloudDocumentFromDirectory:(NSString *) directory withName:(NSString *)documentName completion:(void (^)(UIDocument *cloudDocument, NSData *documentData, NSError *error))handler;
 /** Get the relevant iCloudDocument object for the specified file
  
  @discussion This method serves a very different purpose from the retrieveCloudDocumentWithName:completion: method. Understand the differences between both methods and ensure that you are using the correct one. This method does not open, create, or save any UIDocuments - it simply returns the iCloudDocument object which you can then use for various purposes.
