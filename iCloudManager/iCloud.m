@@ -131,7 +131,7 @@
     }
 }
 
--(void) flushQueue
+-(void)flushQueue
 {
     _updatesQueue = [NSOperationQueue new];
 }
@@ -449,6 +449,94 @@
                 handler(document, document.contents, error);
             }
 		}];
+    } else {
+        if (self.verboseLogging == YES) NSLog(@"[iCloud] Document is new; creating, saving and then closing");
+        
+        // The document is being saved by overwriting the current version, then closed.
+        [document saveToURL:document.fileURL forSaveOperation:UIDocumentSaveForCreating completionHandler:^(BOOL success) {
+            if (success) {
+                // Saving implicitly opens the file
+                [document closeWithCompletionHandler:^(BOOL closeSuccess) {
+                    if (closeSuccess) {
+                        // Log the save and close
+                        if (self.verboseLogging == YES) NSLog(@"[iCloud] New document created, saved and closed successfully");
+                        
+                        handler(document, document.contents, nil);
+                    } else {
+                        NSLog(@"[iCloud] Error while saving and closing document: %s", __PRETTY_FUNCTION__);
+                        NSError *error = [NSError errorWithDomain:[NSString stringWithFormat:@"%s error while saving the document, %@, to iCloud", __PRETTY_FUNCTION__, document.fileURL] code:110 userInfo:@{@"FileURL": fileURL}];
+                        
+                        handler(document, document.contents, error);
+                    }
+                }];
+                
+                
+            } else {
+                NSLog(@"[iCloud] Error while creating the document: %s", __PRETTY_FUNCTION__);
+                NSError *error = [NSError errorWithDomain:[NSString stringWithFormat:@"%s error while creating the document, %@, in iCloud", __PRETTY_FUNCTION__, document.fileURL] code:100 userInfo:@{@"FileURL": fileURL}];
+                
+                handler(document, document.contents, error);
+            }
+        }];
+    }
+}
+
+- (void)saveAndCloseDocumentInDirectory:(NSString*)directory withName:(NSString *)documentName withContent:(NSData *)content completion:(void (^)(UIDocument *cloudDocument, NSData *documentData, NSError *error))handler {
+    // Log save
+    if (self.verboseLogging == YES) NSLog(@"[iCloud] Beginning document save");
+    
+    // Don't Check for iCloud... we need to save the file
+    // regardless of being connected so that the saved file
+    // can be pushed to the cloud later on.
+    
+    // Check for nil / null document name
+    if (documentName == nil || [documentName isEqualToString:@""]) {
+        // Log error
+        if (self.verboseLogging == YES) NSLog(@"[iCloud] Specified document name must not be empty");
+        NSError *error = [NSError errorWithDomain:@"The specified document name was empty / blank and could not be saved. Specify a document name next time." code:001 userInfo:nil];
+        
+        handler(nil, nil, error);
+        
+        return;
+    }
+    
+    // Get the URL to save the new file to
+    NSURL *fileURL = [NSURL fileURLWithPath:[directory stringByAppendingPathComponent:documentName]];
+    
+    // Initialize a document with that path
+    iCloudDocument *document = [[iCloudDocument alloc] initWithFileURL:fileURL];
+    document.contents = content;
+    [document updateChangeCount:UIDocumentChangeDone];
+    
+    if ([self.fileManager fileExistsAtPath:[fileURL path]]) {
+        // The document did not exist and is being saved for the first time.
+        
+        if (self.verboseLogging == YES) NSLog(@"[iCloud] Document exists; overwriting, saving and closing");
+        // Save and create the new document, then close it
+        [document saveToURL:document.fileURL forSaveOperation:UIDocumentSaveForOverwriting completionHandler:^(BOOL success) {
+            if (success) {
+                // Save and close the document
+                [document closeWithCompletionHandler:^(BOOL closeSuccess) {
+                    if (closeSuccess) {
+                        // Log
+                        if (self.verboseLogging == YES) NSLog(@"[iCloud] Written, saved and closed document");
+                        
+                        handler(document, document.contents, nil);
+                    } else {
+                        NSLog(@"[iCloud] Error while saving document: %s", __PRETTY_FUNCTION__);
+                        NSError *error = [NSError errorWithDomain:[NSString stringWithFormat:@"%s error while saving the document, %@, to iCloud", __PRETTY_FUNCTION__, document.fileURL] code:110 userInfo:@{@"FileURL": fileURL}];
+                        
+                        handler(document, document.contents, error);
+                    }
+                }];
+                
+            } else {
+                NSLog(@"[iCloud] Error while writing to the document: %s", __PRETTY_FUNCTION__);
+                NSError *error = [NSError errorWithDomain:[NSString stringWithFormat:@"%s error while writing to the document, %@, in iCloud", __PRETTY_FUNCTION__, document.fileURL] code:100 userInfo:@{@"FileURL": fileURL}];
+                
+                handler(document, document.contents, error);
+            }
+        }];
     } else {
         if (self.verboseLogging == YES) NSLog(@"[iCloud] Document is new; creating, saving and then closing");
         
