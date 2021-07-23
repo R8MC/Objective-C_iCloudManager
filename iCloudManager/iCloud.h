@@ -167,7 +167,7 @@ NS_CLASS_AVAILABLE_IOS(6_0) @interface iCloud : NSObject
  @param handler Code block called when the document is successfully saved. The completion block passes UIDocument and NSData objects containing the saved document and it's contents in the form of NSData. The NSError object contains any error information if an error occurred, otherwise it will be nil. */
 - (void)saveAndCloseDocumentWithName:(NSString *)documentName withContent:(NSData *)content completion:(void (^)(UIDocument *cloudDocument, NSData *documentData, NSError *error))handler __attribute__((nonnull));
 
-- (void)saveAndCloseDocumentInDirectory:(NSString*)directory withName:(NSString *)documentName withContent:(NSData *)content completion:(void (^)(UIDocument *cloudDocument, NSData *documentData, NSError *error))handler;
+- (void)saveAndCloseDocumentInDirectory:(NSString*)directory withName:(NSString *)documentName semaphoreToSignalFinishedProcess:(dispatch_semaphore_t)semaphoretosignalfinishedprocess withContent:(NSData *)content completion:(void (^)(UIDocument *cloudDocument, NSData *documentData, NSError *error))handler;
 
 /** Upload any local files that weren't created with iCloud
  
@@ -192,7 +192,7 @@ NS_CLASS_AVAILABLE_IOS(6_0) @interface iCloud : NSObject
  
  @param documentName The name of the local file stored in the application's documents directory. This value must not be nil.
  @param handler Code block called after the file has been uploaded to iCloud */
-- (void)uploadLocalDocumentToCloudWithName:(NSString *)documentName completion:(void (^)(NSError *error))handler __attribute__((nonnull));
+- (void)uploadLocalDocumentToCloudWithName:(NSString *)documentName semaphoreToSignalFinishedProcess:(dispatch_semaphore_t) semaphoretosignalfinishedprocess completion:(void (^)(NSError *error))handler __attribute__((nonnull));
 
 
 

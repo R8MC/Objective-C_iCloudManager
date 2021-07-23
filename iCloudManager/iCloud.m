@@ -481,7 +481,7 @@
     }
 }
 
-- (void)saveAndCloseDocumentInDirectory:(NSString*)directory withName:(NSString *)documentName withContent:(NSData *)content completion:(void (^)(UIDocument *cloudDocument, NSData *documentData, NSError *error))handler {
+- (void)saveAndCloseDocumentInDirectory:(NSString*)directory withName:(NSString *)documentName semaphoreToSignalFinishedProcess:(dispatch_semaphore_t)semaphoretosignalfinishedprocess withContent:(NSData *)content completion:(void (^)(UIDocument *cloudDocument, NSData *documentData, NSError *error))handler {
     // Log save
     if (self.verboseLogging == YES) NSLog(@"[iCloud] Beginning document save");
     
@@ -496,7 +496,7 @@
         NSError *error = [NSError errorWithDomain:@"The specified document name was empty / blank and could not be saved. Specify a document name next time." code:001 userInfo:nil];
         
         handler(nil, nil, error);
-        
+        //dispatch_semaphore_signal(semaphoretosignalfinishedprocess);
         return;
     }
     
@@ -521,11 +521,13 @@
                         // Log
                         if (self.verboseLogging == YES) NSLog(@"[iCloud] Written, saved and closed document");
                         
+                        //dispatch_semaphore_signal(semaphoretosignalfinishedprocess);
                         handler(document, document.contents, nil);
                     } else {
                         NSLog(@"[iCloud] Error while saving document: %s", __PRETTY_FUNCTION__);
                         NSError *error = [NSError errorWithDomain:[NSString stringWithFormat:@"%s error while saving the document, %@, to iCloud", __PRETTY_FUNCTION__, document.fileURL] code:110 userInfo:@{@"FileURL": fileURL}];
-                        
+
+                        //dispatch_semaphore_signal(semaphoretosignalfinishedprocess);
                         handler(document, document.contents, error);
                     }
                 }];
@@ -534,6 +536,7 @@
                 NSLog(@"[iCloud] Error while writing to the document: %s", __PRETTY_FUNCTION__);
                 NSError *error = [NSError errorWithDomain:[NSString stringWithFormat:@"%s error while writing to the document, %@, in iCloud", __PRETTY_FUNCTION__, document.fileURL] code:100 userInfo:@{@"FileURL": fileURL}];
                 
+                //dispatch_semaphore_signal(semaphoretosignalfinishedprocess);
                 handler(document, document.contents, error);
             }
         }];
@@ -549,11 +552,13 @@
                         // Log the save and close
                         if (self.verboseLogging == YES) NSLog(@"[iCloud] New document created, saved and closed successfully");
                         
+                        //dispatch_semaphore_signal(semaphoretosignalfinishedprocess);
                         handler(document, document.contents, nil);
                     } else {
                         NSLog(@"[iCloud] Error while saving and closing document: %s", __PRETTY_FUNCTION__);
                         NSError *error = [NSError errorWithDomain:[NSString stringWithFormat:@"%s error while saving the document, %@, to iCloud", __PRETTY_FUNCTION__, document.fileURL] code:110 userInfo:@{@"FileURL": fileURL}];
                         
+                        ////dispatch_semaphore_signal(semaphoretosignalfinishedprocess);
                         handler(document, document.contents, error);
                     }
                 }];
@@ -563,10 +568,12 @@
                 NSLog(@"[iCloud] Error while creating the document: %s", __PRETTY_FUNCTION__);
                 NSError *error = [NSError errorWithDomain:[NSString stringWithFormat:@"%s error while creating the document, %@, in iCloud", __PRETTY_FUNCTION__, document.fileURL] code:100 userInfo:@{@"FileURL": fileURL}];
                 
+                ////dispatch_semaphore_signal(semaphoretosignalfinishedprocess);
                 handler(document, document.contents, error);
             }
         }];
     }
+    dispatch_semaphore_signal(semaphoretosignalfinishedprocess);
 }
 
 - (void)uploadLocalOfflineDocumentsWithRepeatingHandler:(void (^)(NSString *documentName, NSError *error))repeatingHandler completion:(void (^)(void))completion {
@@ -704,7 +711,7 @@
     });
 }
 
-- (void)uploadLocalDocumentToCloudWithName:(NSString *)documentName completion:(void (^)(NSError *error))handler {
+- (void)uploadLocalDocumentToCloudWithName:(NSString *)documentName semaphoreToSignalFinishedProcess:(dispatch_semaphore_t) semaphoretosignalfinishedprocess completion:(void (^)(NSError *error))handler {
     // Log download
     if (self.verboseLogging == YES) NSLog(@"[iCloud] Attempting to upload document, %@", documentName);
     
@@ -718,7 +725,7 @@
         NSError *error = [NSError errorWithDomain:@"The specified document name was empty / blank and could not be saved. Specify a document name next time." code:001 userInfo:nil];
         
         handler(error);
-        
+        dispatch_semaphore_signal(semaphoretosignalfinishedprocess);
         return;
     }
     
@@ -741,11 +748,13 @@
             BOOL success = [self.fileManager setUbiquitous:YES itemAtURL:localURL destinationURL:cloudURL error:&error];
             if (!success) {
                 NSLog(@"[iCloud] Error while uploading document from local directory: %@", error);
+                dispatch_semaphore_signal(semaphoretosignalfinishedprocess);
                 dispatch_async(dispatch_get_main_queue(), ^{
                     handler(error);
                     return;
                 });
             } else {
+                dispatch_semaphore_signal(semaphoretosignalfinishedprocess);
                 dispatch_async(dispatch_get_main_queue(), ^{
                     handler(nil);
                     return;
@@ -774,6 +783,7 @@
                 NSLog(@"[iCloud] The iCloud file was modified more recently than the local file. The local file will be deleted and the iCloud file will be preserved.");
                 NSError *error;
                 
+                dispatch_semaphore_signal(semaphoretosignalfinishedprocess);
                 if (![self.fileManager removeItemAtPath:[localURL absoluteString] error:&error]) {
                     NSLog(@"[iCloud] Error deleting %@.\n\n%@", [localURL absoluteString], error);
                     return;
@@ -788,6 +798,7 @@
                     [document saveToURL:document.fileURL forSaveOperation:UIDocumentSaveForOverwriting completionHandler:^(BOOL success) {
                         if (success) {
                             // Close the document
+                            dispatch_semaphore_signal(semaphoretosignalfinishedprocess);
                             [document closeWithCompletionHandler:^(BOOL closeSuccess) {
                                 handler(nil);
                                 return;
@@ -797,6 +808,7 @@
                             NSError *error = [NSError errorWithDomain:[NSString stringWithFormat:@"%s error while saving the document, %@, to iCloud", __PRETTY_FUNCTION__, document.fileURL] code:110 userInfo:@{@"FileName": localDocument}];
                             
                             handler(error);
+                            dispatch_semaphore_signal(semaphoretosignalfinishedprocess);
                             return;
                         }
                     }];
@@ -807,6 +819,7 @@
                     NSLog (@"[iCloud] The contents of the local file and the contents of the iCloud file match. The local file will be deleted.");
                     NSError *error;
                     
+                    dispatch_semaphore_signal(semaphoretosignalfinishedprocess);
                     if (![self.fileManager removeItemAtPath:[localURL absoluteString] error:&error]) {
                         NSLog(@"[iCloud] Error deleting %@.\n\n%@", [localURL absoluteString], error);
                         return;
@@ -836,6 +849,7 @@
         
         dispatch_async(dispatch_get_main_queue(), ^{
             handler(nil);
+            dispatch_semaphore_signal(semaphoretosignalfinishedprocess);
             return;
         });
     });
