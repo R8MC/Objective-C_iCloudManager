@@ -7,6 +7,8 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		8CBE37AB26B07D0A00014D18 /* iCloudFileContentModificationDateAndFileName_TypeDef.h in Headers */ = {isa = PBXBuildFile; fileRef = 8CBE37A926B07D0A00014D18 /* iCloudFileContentModificationDateAndFileName_TypeDef.h */; };
+		8CBE37AC26B07D0A00014D18 /* iCloudFileContentModificationDateAndFileName_TypeDef.m in Sources */ = {isa = PBXBuildFile; fileRef = 8CBE37AA26B07D0A00014D18 /* iCloudFileContentModificationDateAndFileName_TypeDef.m */; };
 		8CF9DBB9266406F700B40CA0 /* iCloud.h in Headers */ = {isa = PBXBuildFile; fileRef = 8CF9DBB2266406F700B40CA0 /* iCloud.h */; settings = {ATTRIBUTES = (Public, ); }; };
 		8CF9DBBC266406F700B40CA0 /* iCloudDocument.h in Headers */ = {isa = PBXBuildFile; fileRef = 8CF9DBB5266406F700B40CA0 /* iCloudDocument.h */; settings = {ATTRIBUTES = (Public, ); }; };
 		8CF9DBBD266406F700B40CA0 /* iCloudDocument.m in Sources */ = {isa = PBXBuildFile; fileRef = 8CF9DBB6266406F700B40CA0 /* iCloudDocument.m */; };
@@ -17,6 +19,8 @@
 /* Begin PBXFileReference section */
 		8C473C51266407EB00950ED6 /* Info.plist */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		8CB0146626640682009A4C46 /* iCloudManager.framework */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; includeInIndex = 0; path = iCloudManager.framework; sourceTree = BUILT_PRODUCTS_DIR; };
+		8CBE37A926B07D0A00014D18 /* iCloudFileContentModificationDateAndFileName_TypeDef.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = iCloudFileContentModificationDateAndFileName_TypeDef.h; sourceTree = "<group>"; };
+		8CBE37AA26B07D0A00014D18 /* iCloudFileContentModificationDateAndFileName_TypeDef.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = iCloudFileContentModificationDateAndFileName_TypeDef.m; sourceTree = "<group>"; };
 		8CF9DBB2266406F700B40CA0 /* iCloud.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = iCloud.h; sourceTree = "<group>"; };
 		8CF9DBB5266406F700B40CA0 /* iCloudDocument.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = iCloudDocument.h; sourceTree = "<group>"; };
 		8CF9DBB6266406F700B40CA0 /* iCloudDocument.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = iCloudDocument.m; sourceTree = "<group>"; };
@@ -55,6 +59,8 @@
 			isa = PBXGroup;
 			children = (
 				8C473C51266407EB00950ED6 /* Info.plist */,
+				8CBE37A926B07D0A00014D18 /* iCloudFileContentModificationDateAndFileName_TypeDef.h */,
+				8CBE37AA26B07D0A00014D18 /* iCloudFileContentModificationDateAndFileName_TypeDef.m */,
 				8CF9DBB2266406F700B40CA0 /* iCloud.h */,
 				8CF9DBB8266406F700B40CA0 /* iCloud.m */,
 				8CF9DBB5266406F700B40CA0 /* iCloudDocument.h */,
@@ -72,6 +78,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				8CF9DBB9266406F700B40CA0 /* iCloud.h in Headers */,
+				8CBE37AB26B07D0A00014D18 /* iCloudFileContentModificationDateAndFileName_TypeDef.h in Headers */,
 				8CF9DBBC266406F700B40CA0 /* iCloudDocument.h in Headers */,
 				8CF9DBBE266406F700B40CA0 /* iCloudManager.h in Headers */,
 			);
@@ -146,6 +153,7 @@
 			files = (
 				8CF9DBBD266406F700B40CA0 /* iCloudDocument.m in Sources */,
 				8CF9DBBF266406F700B40CA0 /* iCloud.m in Sources */,
+				8CBE37AC26B07D0A00014D18 /* iCloudFileContentModificationDateAndFileName_TypeDef.m in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
