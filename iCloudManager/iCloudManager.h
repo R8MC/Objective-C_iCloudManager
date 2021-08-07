@@ -17,3 +17,4 @@ FOUNDATION_EXPORT const unsigned char iCloudManagerVersionString[];
 
 #import <iCloudManager/iCloud.h>
 #import <iCloudManager/iCloudDocument.h>
+#import <iCloudManager/iCloudFileContentModificationDateAndFileName_TypeDef.h>

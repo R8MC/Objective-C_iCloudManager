@@ -18,6 +18,7 @@
 
 // Import iCloudDocument
 #import <iCloudManager/iCloudDocument.h>
+#import <iCloudManager/iCloudFileContentModificationDateAndFileName_TypeDef.h>
 
 // Ensure that the build is for iOS 6.0 or higher
 #ifndef __IPHONE_6_0
@@ -48,8 +49,6 @@
 @class iCloud;
 @protocol iCloudDelegate;
 NS_CLASS_AVAILABLE_IOS(6_0) @interface iCloud : NSObject
-
-
 
 /** @name Singleton */
 

@@ -21,6 +21,7 @@
 @property (nonatomic, strong) NSNotificationCenter *notificationCenter;
 @property (nonatomic, copy) NSString *fileExtension;
 @property (nonatomic, strong) NSURL *ubiquityContainer;
+@property (nonatomic, strong) NSMutableSet<iCloudFileContentModificationDateAndFileName_TypeDef*>* _iCloudFileContentmodificationdateAndFilenameTypedefOfAllDiscoveredFiles;
 
 /// Setup and start the metadata query and related notifications
 - (void)enumerateCloudDocuments;
@@ -51,6 +52,7 @@
 
 - (instancetype)init {
     self = [super init];
+    self._iCloudFileContentmodificationdateAndFilenameTypedefOfAllDiscoveredFiles = [[NSMutableSet<iCloudFileContentModificationDateAndFileName_TypeDef *> alloc] init];
     return self;
 }
 
@@ -380,11 +382,66 @@
         [self.query enableUpdates];
     }
     
-    // Notify the delegate of the results on the main thread
-    dispatch_async(dispatch_get_main_queue(), ^{
-        if ([self.delegate respondsToSelector:@selector(iCloudFilesDidChange:withNewFileNames:)])
-            [self.delegate iCloudFilesDidChange:discoveredFiles withNewFileNames:names];
-    });
+    if (discoveredFiles.count > 0)
+    {
+        for (int discoveredFilesIndex = 0; discoveredFilesIndex < discoveredFiles.count; discoveredFilesIndex++)
+        {
+            if ([self checkIfGivenCloudFileIsHasChangedModDateOfContent:[[iCloudFileContentModificationDateAndFileName_TypeDef alloc] initWithContentModificationDate:((NSDate*)([((NSMetadataItem*)discoveredFiles[discoveredFilesIndex]) valueForAttribute:@"kMDItemFSContentChangeDate"])) andFileName:((NSString*)[((NSMetadataItem*)discoveredFiles[discoveredFilesIndex]) valueForAttribute:@"kMDItemFSName"])]])
+            {
+                // Notify the delegate of the results on the main thread
+                dispatch_async(dispatch_get_main_queue(), ^{
+                    if ([self.delegate respondsToSelector:@selector(iCloudFilesDidChange:withNewFileNames:)])
+                        [self.delegate iCloudFilesDidChange:discoveredFiles withNewFileNames:names];
+                });
+            }
+        }
+    }
+    
+    else
+    {
+        /*Für Loading beim Start*/
+        dispatch_async(dispatch_get_main_queue(), ^{
+            if ([self.delegate respondsToSelector:@selector(iCloudFilesDidChange:withNewFileNames:)])
+                [self.delegate iCloudFilesDidChange:discoveredFiles withNewFileNames:names];
+        });
+    }
+    
+}
+
+-(BOOL) checkIfGivenCloudFileIsHasChangedModDateOfContent:(iCloudFileContentModificationDateAndFileName_TypeDef*) icloudfilecontentmodificationdateandfilenametypedeftoaddorreplace
+{
+    BOOL checkresult = true;
+    NSMutableSet<iCloudFileContentModificationDateAndFileName_TypeDef*>* iCloudFilesWithSameFilenameFromAllDiscoveredFiles = [self._iCloudFileContentmodificationdateAndFilenameTypedefOfAllDiscoveredFiles filteredSetUsingPredicate:[NSPredicate predicateWithFormat:@"_FileName matches %@", icloudfilecontentmodificationdateandfilenametypedeftoaddorreplace._FileName]];
+    if (iCloudFilesWithSameFilenameFromAllDiscoveredFiles.count == 0)
+    {
+        [self._iCloudFileContentmodificationdateAndFilenameTypedefOfAllDiscoveredFiles addObject:icloudfilecontentmodificationdateandfilenametypedeftoaddorreplace];
+    }
+    
+    else
+    {
+        NSMutableSet<iCloudFileContentModificationDateAndFileName_TypeDef*>* iCloudFilesWithSameFilenameAndSameModificationDateFromAllDiscoveredFiles  = [iCloudFilesWithSameFilenameFromAllDiscoveredFiles filteredSetUsingPredicate:[NSPredicate predicateWithFormat:@"_ContentModificationDate == %@", icloudfilecontentmodificationdateandfilenametypedeftoaddorreplace._ContentModificationDate]];
+        
+        if (iCloudFilesWithSameFilenameAndSameModificationDateFromAllDiscoveredFiles.count == 0)
+        {
+            NSMutableArray<iCloudFileContentModificationDateAndFileName_TypeDef*>* _tempicloudfilecontentmodificationdateandfilenametypedefofalldiscoveredfilesarray = [self._iCloudFileContentmodificationdateAndFilenameTypedefOfAllDiscoveredFiles allObjects];
+            for (int tempicloudfilecontentmodificationdateandfilenametypedefofalldiscoveredfilesarrayindex = 0; tempicloudfilecontentmodificationdateandfilenametypedefofalldiscoveredfilesarrayindex < _tempicloudfilecontentmodificationdateandfilenametypedefofalldiscoveredfilesarray.count; tempicloudfilecontentmodificationdateandfilenametypedefofalldiscoveredfilesarrayindex++)
+            {
+                if (([_tempicloudfilecontentmodificationdateandfilenametypedefofalldiscoveredfilesarray[tempicloudfilecontentmodificationdateandfilenametypedefofalldiscoveredfilesarrayindex]._FileName isEqualToString:icloudfilecontentmodificationdateandfilenametypedeftoaddorreplace._FileName]))
+                {
+                    _tempicloudfilecontentmodificationdateandfilenametypedefofalldiscoveredfilesarray[tempicloudfilecontentmodificationdateandfilenametypedefofalldiscoveredfilesarrayindex]._ContentModificationDate = icloudfilecontentmodificationdateandfilenametypedeftoaddorreplace._ContentModificationDate;
+                }
+            }
+            
+            self._iCloudFileContentmodificationdateAndFilenameTypedefOfAllDiscoveredFiles = [[NSMutableSet<iCloudFileContentModificationDateAndFileName_TypeDef *> alloc] initWithArray:_tempicloudfilecontentmodificationdateandfilenametypedefofalldiscoveredfilesarray];
+        }
+        
+        else
+        {
+            checkresult = false;
+        }
+    }
+    
+    return checkresult;
 }
 
 
